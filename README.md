@@ -21,15 +21,11 @@
 
 ```
 sap-analytics/
-├── data/
-│   ├── generate_sap_data.py   # Generates realistic SAP-like SQLite DB
-│   └── supply_chain.db        # SQLite database (auto-generated)
-├── sql/
-│   └── analytics_queries.sql  # 7 analytical SQL queries with comments
-├── dashboard/
-│   └── app.py                 # Streamlit BI dashboard (5 pages)
-├── docs/
-│   └── sap_table_guide.md     # SAP MM/PP table reference guide
+├── generate_sap_data.py   # Generates realistic SAP-like SQLite DB
+├── supply_chain.db        # SQLite database (auto-generated)
+├── analytics_queries.sql  # 7 analytical SQL queries with comments
+├── app.py                 # Streamlit BI dashboard (5 pages)
+├── sap_table_guide.md     # SAP MM/PP table reference guide
 ├── requirements.txt
 └── README.md
 ```
@@ -89,11 +85,11 @@ cd sap-analytics
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Generate the SAP data
-python data/generate_sap_data.py
+# 3. Launch the dashboard (sample data is generated automatically on first run)
+streamlit run app.py
 
-# 4. Launch the dashboard
-streamlit run dashboard/app.py
+# Optional: regenerate the SAP sample data from scratch
+python generate_sap_data.py
 ```
 Opens at `http://localhost:8501`
 

@@ -48,9 +48,8 @@ PLANTS = ["P001-Tokyo", "P002-Berlin", "P003-Chicago", "P004-Singapore"]
 
 
 def random_date(start_days_ago=365, end_days_ago=0):
-    start = datetime.today() - timedelta(days=start_days_ago)
-    delta = timedelta(days=random.randint(end_days_ago, start_days_ago))
-    return (start + delta).strftime("%Y-%m-%d")
+    days_ago = random.randint(end_days_ago, start_days_ago)
+    return (datetime.today() - timedelta(days=days_ago)).strftime("%Y-%m-%d")
 
 
 def build_database():
@@ -140,14 +139,19 @@ def build_database():
             PRIMARY KEY (po_number, line_item)
         )
     """)
-    cur.execute("SELECT po_number, line_item, quantity FROM EKPO")
+    cur.execute("""
+        SELECT p.po_number, p.line_item, p.quantity, k.po_date
+        FROM EKPO p JOIN EKKO k ON p.po_number = k.po_number
+    """)
     lines = cur.fetchall()
-    for po_num, line_item, qty_ordered in lines:
-        promised = random_date(300, 5)
-        promised_dt = datetime.strptime(promised, "%Y-%m-%d")
+    for po_num, line_item, qty_ordered, po_date in lines:
+        # promised delivery = PO date + vendor lead time (1-8 weeks)
+        po_dt       = datetime.strptime(po_date, "%Y-%m-%d")
+        promised_dt = po_dt + timedelta(days=random.randint(7, 56))
+        promised    = promised_dt.strftime("%Y-%m-%d")
 
-        # 70% chance delivered, 30% still pending
-        if random.random() < 0.70:
+        # 70% chance delivered, 30% still pending; future-dated promises stay pending
+        if promised_dt <= datetime.today() and random.random() < 0.70:
             delay   = int(random.gauss(3, 6))
             delay   = max(-5, min(30, delay))
             actual_dt   = promised_dt + timedelta(days=delay)

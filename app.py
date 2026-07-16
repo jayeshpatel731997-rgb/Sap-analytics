@@ -6,7 +6,7 @@ Demonstrates: SQL querying, KPI design, BI visualisation,
                large-dataset analysis — all skills requested
                in a Supply Chain Analyst role.
 
-Run:  streamlit run dashboard/app.py
+Run:  streamlit run app.py
 """
 
 import sqlite3
@@ -26,8 +26,13 @@ st.set_page_config(
 )
 
 # ─── DB path ──────────────────────────────────────────────────────────────────
-BASE    = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE, "data", "supply_chain.db")
+BASE    = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE, "supply_chain.db")
+
+if not os.path.exists(DB_PATH):
+    from generate_sap_data import build_database
+    with st.spinner("First run — generating SAP sample database…"):
+        build_database()
 
 
 @st.cache_data(ttl=60)
@@ -108,7 +113,7 @@ if page == "📊 Executive Overview":
         color_discrete_sequence=["#CC0000"],
     )
     fig_trend.update_layout(showlegend=False)
-    st.plotly_chart(fig_trend, use_container_width=True)
+    st.plotly_chart(fig_trend, width="stretch")
 
     # ── OTD by vendor ─────────────────────────────────────────────────────────
     df_otd = query("""
@@ -131,7 +136,7 @@ if page == "📊 Executive Overview":
     fig_bar.add_vline(x=90, line_dash="dash", line_color="grey",
                       annotation_text="90% target")
     fig_bar.update_layout(coloraxis_showscale=False)
-    st.plotly_chart(fig_bar, use_container_width=True)
+    st.plotly_chart(fig_bar, width="stretch")
 
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -190,7 +195,7 @@ elif page == "🚚 Supplier Performance":
         )
         fig.add_hline(y=90, line_dash="dash", line_color="grey",
                       annotation_text="90% OTD target")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with col2:
         st.markdown("#### Vendor Scorecard")
         show_cols = ["vendor_name","otd_pct","avg_delay","vendor_tier"]
@@ -198,7 +203,7 @@ elif page == "🚚 Supplier Performance":
             "vendor_name":"Vendor","otd_pct":"OTD %",
             "avg_delay":"Avg Delay","vendor_tier":"Tier"
         })
-        st.dataframe(styled, use_container_width=True, hide_index=True)
+        st.dataframe(styled, width="stretch", hide_index=True)
 
     # Delivery status breakdown
     df_status = query("""
@@ -215,7 +220,7 @@ elif page == "🚚 Supplier Performance":
                             "LATE":"#CC0000","PENDING":"#AAAAAA"},
         barmode="stack",
     )
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(fig2, width="stretch")
 
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -265,7 +270,7 @@ elif page == "📦 Inventory Risk":
             color_discrete_map={"STOCKOUT":"#CC0000","CRITICAL":"#FF4400",
                                  "REORDER":"#FF8800","OK":"#00AA44"},
         )
-        st.plotly_chart(fig_pie, use_container_width=True)
+        st.plotly_chart(fig_pie, width="stretch")
 
     with col2:
         risk_items = df[df["stock_status"].isin(["STOCKOUT","CRITICAL","REORDER"])]
@@ -275,7 +280,7 @@ elif page == "📦 Inventory Risk":
             title="At-Risk Materials — Stock vs Reorder Point",
             color_discrete_map={"STOCKOUT":"#CC0000","CRITICAL":"#FF4400","REORDER":"#FF8800"},
         )
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, width="stretch")
 
     st.markdown("#### 📋 Full Inventory Register")
     st.dataframe(
@@ -283,7 +288,7 @@ elif page == "📦 Inventory Risk":
                             "unrestricted_stock":"Stock","safety_stock":"Safety",
                             "reorder_point":"Reorder Pt","stock_status":"Status",
                             "shortfall":"Shortfall"}),
-        use_container_width=True, hide_index=True,
+        width="stretch", hide_index=True,
     )
 
 
@@ -320,7 +325,7 @@ elif page == "💰 Spend Analysis":
         fig1 = px.pie(df_cat, names="category", values="total_spend",
                       title="Spend by Category",
                       color_discrete_sequence=px.colors.qualitative.Set2)
-        st.plotly_chart(fig1, use_container_width=True)
+        st.plotly_chart(fig1, width="stretch")
     with col2:
         fig2 = px.bar(df_vendor, x="vendor_name", y="spend",
                       color="country",
@@ -328,7 +333,7 @@ elif page == "💰 Spend Analysis":
                       labels={"spend":"USD","vendor_name":""},
                       color_discrete_sequence=px.colors.qualitative.Pastel)
         fig2.update_layout(xaxis_tickangle=-30)
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width="stretch")
 
     # Top materials
     df_mat = query("""
@@ -346,7 +351,7 @@ elif page == "💰 Spend Analysis":
                       title="Spend Treemap — Category → Material",
                       color="total_spend",
                       color_continuous_scale="Reds")
-    st.plotly_chart(fig3, use_container_width=True)
+    st.plotly_chart(fig3, width="stretch")
 
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -392,7 +397,7 @@ elif page == "📋 Open PO Aging":
                             title="Distribution of PO Age (days)",
                             color_discrete_sequence=["#CC0000"],
                             labels={"age_days":"Age (days)"})
-        st.plotly_chart(fig1, use_container_width=True)
+        st.plotly_chart(fig1, width="stretch")
     with col2:
         fig2 = px.bar(
             df.groupby("aging_bucket")["po_value"].sum().reset_index(),
@@ -402,7 +407,7 @@ elif page == "📋 Open PO Aging":
             color_discrete_map={"CRITICAL >180d":"#CC0000","HIGH >90d":"#FF4400",
                                  "MEDIUM >30d":"#FF8800","NORMAL":"#00AA44"},
         )
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width="stretch")
 
     st.markdown("#### 📋 Open PO Register (Top 30 Oldest)")
     st.dataframe(
@@ -411,5 +416,5 @@ elif page == "📋 Open PO Aging":
             "buyer":"Buyer","po_date":"PO Date","age_days":"Age (days)",
             "po_value":"Value (USD)","aging_bucket":"Bucket"
         }),
-        use_container_width=True, hide_index=True,
+        width="stretch", hide_index=True,
     )
